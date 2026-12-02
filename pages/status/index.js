@@ -48,9 +48,9 @@ function DatabaseInfo() {
     refreshInterval: 2000,
   });
 
-  let maxConections;
-  let conectionsOpenned;
-  let versionDatabase;
+  let maxConections = "Carregando...";
+  let conectionsOpenned = "Carregando...";
+  let versionDatabase = "Carregando...";
   if (!isLoading && data) {
     maxConections = data.dependencies.database.max_conections;
     conectionsOpenned = data.dependencies.database.opened_connections;
