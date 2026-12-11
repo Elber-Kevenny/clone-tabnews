@@ -8,10 +8,11 @@ const query = async (queryObject) => {
     const result = await client.query(queryObject);
     return result;
   } catch (e) {
+    console.log("\n Erro dentro do catch do database.js");
     console.error(e);
     throw e;
   } finally {
-    await client.end();
+    await client?.end();
   }
 };
 
