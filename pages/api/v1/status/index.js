@@ -1,6 +1,14 @@
+import { createRouter } from "next-connect";
 import database from "infra/database.js";
+import controller from "infra/controller";
 
-const status = async (_request, response) => {
+const router = createRouter();
+
+router.get(getHandler);
+
+export default router.handler(controller.errorHandlers);
+
+async function getHandler(_request, response) {
   const updateAt = new Date().toISOString();
   const query1 = {
     text: "SELECT name, setting FROM pg_settings WHERE name IN ('max_connections', 'server_version');",
@@ -28,6 +36,4 @@ const status = async (_request, response) => {
       },
     },
   });
-};
-
-export default status;
+}
