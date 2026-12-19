@@ -1,4 +1,5 @@
 import { Client } from "pg";
+import { ServiceError } from "./erros";
 
 const query = async (queryObject) => {
   let client;
@@ -7,10 +8,12 @@ const query = async (queryObject) => {
     client = await getNewClient();
     const result = await client.query(queryObject);
     return result;
-  } catch (e) {
-    console.log("\n Erro dentro do catch do database.js");
-    console.error(e);
-    throw e;
+  } catch (error) {
+    const serviceErrorObject = new ServiceError({
+      cause: error,
+      message: "Erro na conexão com o banco ou na query",
+    });
+    throw serviceErrorObject;
   } finally {
     await client?.end();
   }

@@ -1,48 +1,56 @@
 import { runner } from "node-pg-migrate";
 import { resolve } from "node:path";
 import database from "infra/database";
+import { createRouter } from "next-connect";
+import controller from "infra/controller";
 
-const migrations = async (request, response) => {
-  const allowedMethods = ["GET", "POST"];
-  if (!allowedMethods.includes(request.method)) {
-    return response.status(405).json({
-      error: `Method "${request.method}" not allowed`,
-    });
-  }
+const router = createRouter();
+
+router.get(getHandler);
+router.post(postHandler);
+
+export default router.handler(controller.errorHandlers);
+
+const migrationsConfig = {
+  dir: resolve(process.cwd(), "infra", "migrations"),
+  direction: "up",
+  dryrun: true,
+  verbose: true,
+  migrationsTable: "pgmigrations",
+};
+
+async function getHandler(_request, response) {
   let dbClient;
 
   try {
     dbClient = await database.getNewClient();
-    const migrationsConfig = {
+
+    const pendingMigrations = await runner({
+      ...migrationsConfig,
       dbClient,
-      dir: resolve(process.cwd(), "infra", "migrations"),
-      direction: "up",
-      dryrun: true,
-      verbose: true,
-      migrationsTable: "pgmigrations",
-    };
-
-    if (request.method === "GET") {
-      const pendingMigrations = await runner(migrationsConfig);
-      return response.status(200).json(pendingMigrations);
-    }
-
-    if (request.method === "POST") {
-      const migratedMigrations = await runner({
-        ...migrationsConfig,
-        dryrun: false,
-      });
-
-      if (migratedMigrations.length > 0) {
-        return response.status(201).json(migratedMigrations);
-      }
-      return response.status(200).json(migratedMigrations);
-    }
-  } catch (e) {
-    console.error(e.message);
-    throw e;
+    });
+    return response.status(200).json(pendingMigrations);
   } finally {
     await dbClient.end();
   }
-};
-export default migrations;
+}
+async function postHandler(_request, response) {
+  let dbClient;
+
+  try {
+    dbClient = await database.getNewClient();
+
+    const migratedMigrations = await runner({
+      ...migrationsConfig,
+      dbClient,
+      dryrun: false,
+    });
+
+    if (migratedMigrations.length > 0) {
+      return response.status(201).json(migratedMigrations);
+    }
+    return response.status(200).json(migratedMigrations);
+  } finally {
+    await dbClient.end();
+  }
+}
