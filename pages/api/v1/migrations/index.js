@@ -1,8 +1,6 @@
-import { runner } from "node-pg-migrate";
-import { resolve } from "node:path";
-import database from "infra/database";
 import { createRouter } from "next-connect";
 import controller from "infra/controller";
+import migrator from "models/migrator";
 
 const router = createRouter();
 
@@ -11,46 +9,17 @@ router.post(postHandler);
 
 export default router.handler(controller.errorHandlers);
 
-const migrationsConfig = {
-  dir: resolve(process.cwd(), "infra", "migrations"),
-  direction: "up",
-  dryrun: true,
-  verbose: true,
-  migrationsTable: "pgmigrations",
-};
-
 async function getHandler(_request, response) {
-  let dbClient;
-
-  try {
-    dbClient = await database.getNewClient();
-
-    const pendingMigrations = await runner({
-      ...migrationsConfig,
-      dbClient,
-    });
-    return response.status(200).json(pendingMigrations);
-  } finally {
-    await dbClient.end();
-  }
+  const pendingMigrations = await migrator.listPendingMigrations();
+  return response.status(200).json(pendingMigrations);
 }
+
 async function postHandler(_request, response) {
-  let dbClient;
+  const migratedMigrations = await migrator.runPendingMigrations();
 
-  try {
-    dbClient = await database.getNewClient();
-
-    const migratedMigrations = await runner({
-      ...migrationsConfig,
-      dbClient,
-      dryrun: false,
-    });
-
-    if (migratedMigrations.length > 0) {
-      return response.status(201).json(migratedMigrations);
-    }
-    return response.status(200).json(migratedMigrations);
-  } finally {
-    await dbClient.end();
+  if (migratedMigrations.length > 0) {
+    return response.status(201).json(migratedMigrations);
   }
+
+  return response.status(200).json(migratedMigrations);
 }
