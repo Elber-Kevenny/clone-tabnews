@@ -18,17 +18,17 @@ export const up = (pgm) => {
       type: "varchar(72)",
       notNull: true,
     },
-   
+
     created_at: {
-        type: "timestamptz",
-        notNull: true,
-        default: pgm.func("now()"), 
-      },
-        updated_at: {
-        type: "timestamptz",
-        notNull: true,
-        default: pgm.func("now()"),
-      },
+      type: "timestamptz",
+      notNull: true,
+      default: pgm.func("now()"),
+    },
+    updated_at: {
+      type: "timestamptz",
+      notNull: true,
+      default: pgm.func("now()"),
+    },
   });
 };
 

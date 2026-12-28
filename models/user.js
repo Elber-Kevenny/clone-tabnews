@@ -1,17 +1,35 @@
 import database from "infra/database";
-import { ValidationError } from "infra/erros";
+import { NotFoundError, ValidationError } from "infra/erros";
+
+async function findOneByUsername(username) {
+  const userFound = await runSelectQuery(username);
+
+  return userFound;
+
+  async function runSelectQuery(username) {
+    const result = await database.query({
+      text: "SELECT * from users WHERE LOWER(username) = LOWER($1) LIMIT 1;",
+      values: [username],
+    });
+    if (result.rowCount === 0) {
+      throw new NotFoundError({
+        message: "O username informado nao existe",
+        action: "Usuario nao existe",
+      });
+    }
+    return result.rows[0];
+  }
+}
 
 async function create(userInputValue) {
-  const email = normalizedUser(userInputValue.email);
-  const name = normalizedUser(userInputValue.username);
-  await validateEmail(email);
-  await validateUsername(name);
+  await validateEmail(userInputValue.email);
+  await validateUsername(userInputValue.username);
   const newUser = await runInsertQuery(userInputValue);
   return newUser;
 
   async function validateEmail(userEmail) {
     const result = await database.query({
-      text: "SELECT email from users WHERE email = $1;",
+      text: "SELECT email from users WHERE email = LOWER($1);",
       values: [userEmail],
     });
     if (result.rowCount > 0) {
@@ -23,7 +41,7 @@ async function create(userInputValue) {
   }
   async function validateUsername(userName) {
     const result = await database.query({
-      text: "SELECT username from users WHERE username = $1;",
+      text: "SELECT username from users WHERE LOWER(username) = LOWER($1);",
       values: [userName],
     });
     if (result.rowCount > 0) {
@@ -35,21 +53,26 @@ async function create(userInputValue) {
   }
   async function runInsertQuery(userInputValue) {
     const result = await database.query({
-      text: "INSERT INTO users (username, email, password) VALUES ($1, $2, $3) RETURNING * ;",
-      values: [name, email, userInputValue.password],
+      text: "INSERT INTO users (username, email, password) VALUES ($1, LOWER($2), $3) RETURNING * ;",
+      values: [
+        userInputValue.username,
+        userInputValue.email,
+        userInputValue.password,
+      ],
     });
     return result.rows[0];
   }
 }
 
-function normalizedUser(toLower) {
-  if (toLower) {
-    return toLower.trim().toLowerCase();
-  } else {
-    return;
-  }
-}
+// function normalizedUser(toLower) {
+//   if (toLower) {
+//     return toLower.trim().toLowerCase();
+//   } else {
+//     return;
+//   }
+// }
 
 export default {
   create,
+  findOneByUsername,
 };
