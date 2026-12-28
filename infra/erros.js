@@ -34,6 +34,24 @@ export class ServiceError extends Error {
     };
   }
 }
+export class ValidationError extends Error {
+  constructor({ message, action }) {
+    super(message || "Um erro de validação ocorreu", {
+      action,
+    });
+    this.name = "ValidationError";
+    this.action = action;
+    this.statusCode = 400;
+  }
+  toJSON() {
+    return {
+      name: this.name,
+      message: this.message,
+      action: this.action,
+      status_code: this.statusCode,
+    };
+  }
+}
 export class MethodNotAllowedError extends Error {
   constructor() {
     super("Método não permitido para este Endpoint.");
