@@ -13,7 +13,6 @@ async function getHandler(_request, response) {
   const pendingMigrations = await migrator.listPendingMigrations();
   return response.status(200).json(pendingMigrations);
 }
-
 async function postHandler(_request, response) {
   const migratedMigrations = await migrator.runPendingMigrations();
 

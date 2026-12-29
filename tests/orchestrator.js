@@ -1,5 +1,6 @@
 import retry from "async-retry";
 import database from "infra/database";
+import migrator from "models/migrator";
 
 const waitForAllServices = async () => {
   await waitForWebServer();
@@ -22,8 +23,12 @@ const waitForAllServices = async () => {
 const clearDatabase = async () => {
   await database.query("drop schema public cascade; create schema public");
 };
+const runMigrations = async () => {
+  await migrator.runPendingMigrations();
+};
 
 export default {
   waitForAllServices,
   clearDatabase,
+  runMigrations,
 };
